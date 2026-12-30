@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CalmScroll AI — Mindful Screen-Time Companion</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="phone-shell">
+
+    <!-- ==================== FIRST-LAUNCH CONSENT SCREEN ==================== -->
+    <section id="consent-screen" class="consent-overlay hidden" aria-label="Welcome and privacy notice">
+      <div class="consent-card">
+        <div class="brand-badge">CalmScroll AI</div>
+        <h1>A calmer relationship with your phone</h1>
+        <p class="subtitle">
+          Before we begin, here is a clear, plain-English promise about your privacy and safety:
+        </p>
+
+        <ul class="privacy-list">
+          <li>
+            <strong>What is stored:</strong> Your daily mood, urge, sleep, trigger logs, and screen-time goals.
+          </li>
+          <li>
+            <strong>Stays on your device:</strong> All personal journals and logs are saved locally in your browser. Only your 5 daily habit numbers are sent to the AI risk model when you click Analyze.
+          </li>
+          <li>
+            <strong>Zero guilt or streak penalties:</strong> Noticing an urge is progress. We never shame you for scrolling.
+          </li>
+          <li>
+            <strong>Not therapy or medical advice:</strong> CalmScroll AI is an educational self-reflection tool, not clinical care. If you are in crisis, use <em>Need Help Now</em> anytime.
+          </li>
+        </ul>
+
+        <label class="checkbox-row">
+          <input type="checkbox" id="consent-checkbox" />
+          <span>I understand that my data stays on this device and that this app is not therapy or medical advice.</span>
+        </label>
+
+        <button id="consent-continue-btn" class="btn-primary" disabled>
+          Continue to CalmScroll AI
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== TOP APP HEADER ==================== -->
+    <header class="app-header">
+      <div class="header-left">
+        <div class="logo-dot" aria-hidden="true"></div>
+        <div>
+          <div class="app-title">CalmScroll AI</div>
+          <div class="app-tagline">Calm, shame-free habit support</div>
+        </div>
+      </div>
+      <button id="open-help-btn" class="help-pill" type="button">
+        Need Help Now
+      </button>
+    </header>
+
+    <!-- ==================== MAIN SCROLLABLE CONTENT ==================== -->
+    <main class="app-main">
+
+      <!-- TAB 1: HOME (DAILY CHECK-IN + LIVE AI RISK PREDICTOR) -->
+      <section id="tab-home" class="tab-panel active">
+        <div class="card hero-card">
+          <div class="card-kicker">Daily Check-In</div>
+          <h2>How is today feeling?</h2>
+          <p class="muted">
+            Log a quick snapshot of your day. Your local Random Forest AI estimates doom-scrolling risk and suggests a calm, research-backed step.
+          </p>
+
+          <form id="checkin-form" class="form-stack">
+            <!-- Mood 1-5 -->
+            <div class="field-group">
+              <div class="field-header">
+                <label for="mood-input">Mood today</label>
+                <span id="mood-value" class="value-pill">3 / 5 — Okay</span>
+              </div>
+              <input id="mood-input" type="range" min="1" max="5" step="1" value="3" />
+            </div>
+
+            <!-- Urge 1-5 -->
+            <div class="field-group">
+              <div class="field-header">
+                <label for="urge-input">Urge to scroll</label>
+                <span id="urge-value" class="value-pill">3 / 5 — Noticeable</span>
+              </div>
+              <input id="urge-input" type="range" min="1" max="5" step="1" value="3" />
+            </div>
+
+            <!-- 5 AI Model Inputs -->
+            <div class="ai-divider">AI Risk Inputs (5 Habits)</div>
+
+            <div class="two-col">
+              <div class="field-group">
+                <label for="screen-hours">Total Screen Time (hrs)</label>
+                <input id="screen-hours" type="number" min="0" max="24" step="0.5" value="5.5" required />
+              </div>
+              <div class="field-group">
+                <label for="social-hours">Social Media (hrs)</label>
+                <input id="social-hours" type="number" min="0" max="24" step="0.5" value="3.0" required />
+              </div>
+            </div>
+
+            <div class="two-col">
+              <div class="field-group">
+                <label for="sleep-hours">Hours Slept Last Night</label>
+                <input id="sleep-hours" type="number" min="0" max="24" step="0.5" value="6.5" required />
+              </div>
+              <div class="field-group">
+                <label for="app-opens">Phone / App Opens</label>
+                <input id="app-opens" type="number" min="0" max="1000" step="1" value="75" required />
+              </div>
+            </div>
+
+            <div class="field-group">
+              <label>Stress Level</label>
+              <div class="segmented" role="radiogroup" aria-label="Stress level">
+                <button type="button" class="seg-btn" data-stress="1">Low</button>
+                <button type="button" class="seg-btn active" data-stress="2">Medium</button>
+                <button type="button" class="seg-btn" data-stress="3">High</button>
+              </div>
+            </div>
+
+            <div class="field-group">
+              <label for="checkin-note">Short Note (optional)</label>
+              <input id="checkin-note" type="text" maxlength="140" placeholder="e.g., Tired after lectures, felt tempted in bed" />
+            </div>
+
+            <button id="analyze-btn" type="submit" class="btn-primary">
+              Save Check-In &amp; Ask CalmScroll AI
+            </button>
+          </form>
+        </div>
+
+        <!-- LIVE AI PREDICTION RESULT CARD -->
+        <div id="ai-result-card" class="card ai-card hidden" aria-live="polite">
+          <div class="ai-top-row">
+            <div>
+              <div class="card-kicker">CalmScroll AI Result</div>
+              <h3 id="ai-risk-title">Medium Doom-Scroll Risk</h3>
+            </div>
+            <div id="ai-risk-badge" class="risk-ring risk-medium">
+              <span id="ai-risk-percent">51%</span>
+            </div>
+          </div>
+
+          <div class="progress-track" aria-hidden="true">
+            <div id="ai-risk-bar" class="progress-fill risk-medium-bg" style="width: 51%"></div>
+          </div>
+
+          <div class="ai-block">
+            <div class="ai-label">Gentle Reflection</div>
+            <p id="ai-reflection" class="ai-quote"></p>
+          </div>
+
+          <div class="ai-block">
+            <div class="ai-label">Calm Tip for Right Now</div>
+            <p id="ai-tip"></p>
+          </div>
+
+          <div class="ai-block swap-block">
+            <div class="ai-label">Try This Offline Swap</div>
+            <p id="ai-swap"></p>
+          </div>
+
+          <div class="research-row">
+            <span class="research-tag" id="ai-research-basis">Research basis</span>
+            <span class="api-mode-tag" id="ai-source-tag">Live FastAPI AI</span>
+          </div>
+
+          <p class="tiny-disclaimer" id="ai-disclaimer"></p>
+        </div>
+      </section>
+
+      <!-- TAB 2: 10-SECOND MINDFUL PAUSE SIMULATOR -->
+      <section id="tab-pause" class="tab-panel">
+        <div class="card">
+          <div class="card-kicker">Design Friction (Mertens et al., 2026)</div>
+          <h2>10-Second Mindful Pause</h2>
+          <p class="muted">
+            Practice pausing for 10 seconds before opening an infinite-scroll app. Notice the urge without judging it.
+          </p>
+
+          <div class="field-group">
+            <label for="pause-app-select">Which app are you tempted to open?</label>
+            <select id="pause-app-select">
+              <option value="Instagram">Instagram</option>
+              <option value="TikTok">TikTok</option>
+              <option value="YouTube Shorts">YouTube Shorts</option>
+              <option value="X / Twitter">X / Twitter</option>
+              <option value="Reddit">Reddit</option>
+              <option value="News Feed">News Feed</option>
+            </select>
+          </div>
+
+          <div class="pause-stage">
+            <div id="breath-circle" class="breath-circle">
+              <span id="pause-timer">10</span>
+              <small id="pause-phase">Ready</small>
+            </div>
+            <p id="pause-prompt" class="pause-question">
+              "Before scrolling, ask gently: what do I actually need right now?"
+            </p>
+          </div>
+
+          <button id="start-pause-btn" type="button" class="btn-primary">
+            Start 10-Second Pause
+          </button>
+
+          <div id="pause-choice-box" class="choice-stack hidden">
+            <p class="choice-title">Pause complete. What feels right for you?</p>
+            <button id="pause-close-btn" type="button" class="btn-primary">
+              Close App &amp; Do a Calm Swap
+            </button>
+            <button id="pause-continue-btn" type="button" class="btn-secondary">
+              Open Mindfully (No Guilt)
+            </button>
+          </div>
+
+          <div id="pause-feedback" class="feedback-banner hidden"></div>
+        </div>
+      </section>
+
+      <!-- TAB 3: INSTANT TRIGGER LOG -->
+      <section id="tab-log" class="tab-panel">
+        <div class="card">
+          <div class="card-kicker">Instant Urge &amp; Trigger Log</div>
+          <h2>Spot Your Scroll Patterns</h2>
+          <p class="muted">
+            Logging what sparked an urge takes 10 seconds and helps you notice patterns calmly.
+          </p>
+
+          <form id="trigger-form" class="form-stack">
+            <div class="field-group">
+              <label for="trigger-app">App</label>
+              <select id="trigger-app">
+                <option value="Instagram">Instagram</option>
+                <option value="TikTok">TikTok</option>
+                <option value="YouTube">YouTube</option>
+                <option value="X / Twitter">X / Twitter</option>
+                <option value="Reddit">Reddit</option>
+                <option value="News">News</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+
+            <div class="field-group">
+              <label>What triggered the urge?</label>
+              <div class="chip-grid" id="trigger-category-chips">
+                <button type="button" class="chip active" data-value="Boredom">Boredom</button>
+                <button type="button" class="chip" data-value="Stress">Stress</button>
+                <button type="button" class="chip" data-value="Fatigue">Fatigue</button>
+                <button type="button" class="chip" data-value="FOMO / News Worry">FOMO / News Worry</button>
+                <button type="button" class="chip" data-value="Loneliness">Loneliness</button>
+                <button type="button" class="chip" data-value="Automatic Habit">Automatic Habit</button>
+              </div>
+            </div>
+
+            <div class="field-group">
+              <label>Where were you?</label>
+              <div class="chip-grid" id="trigger-context-chips">
+                <button type="button" class="chip active" data-value="In Bed">In Bed</button>
+                <button type="button" class="chip" data-value="At Desk / Study">At Desk / Study</button>
+                <button type="button" class="chip" data-value="Commuting">Commuting</button>
+                <button type="button" class="chip" data-value="Waiting">Waiting</button>
+                <button type="button" class="chip" data-value="Taking a Break">Taking a Break</button>
+              </div>
+            </div>
+
+            <div class="field-group">
+              <div class="field-header">
+                <label for="trigger-urge">Urge Intensity</label>
+                <span id="trigger-urge-val" class="value-pill">3 / 5</span>
+              </div>
+              <input id="trigger-urge" type="range" min="1" max="5" step="1" value="3" />
+            </div>
+
+            <div class="field-group">
+              <label for="trigger-outcome">What happened?</label>
+              <select id="trigger-outcome">
+                <option value="Paused & Closed">Paused &amp; Closed</option>
+                <option value="Switched to Calm Swap">Switched to Calm Swap</option>
+                <option value="Scrolled (No Guilt)">Scrolled (No Guilt)</option>
+              </select>
+            </div>
+
+            <div class="field-group">
+              <label for="trigger-note">Note (optional)</label>
+              <input id="trigger-note" type="text" maxlength="140" placeholder="e.g., Grabbed phone right after waking up" />
+            </div>
+
+            <button type="submit" class="btn-primary">Save Trigger Log</button>
+          </form>
+
+          <div id="trigger-toast" class="feedback-banner hidden"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-kicker">Recent Trigger Logs</div>
+          <div id="top-trigger-summary" class="insight-pill">Log your first urge to see your top pattern.</div>
+          <div id="trigger-list" class="history-list"></div>
+        </div>
+      </section>
+
+      <!-- TAB 4: PROGRESS & GOALS -->
+      <section id="tab-progress" class="tab-panel">
+        <div class="card">
+          <div class="card-kicker">Calm Progress (No Streak Guilt)</div>
+          <h2>Your Gentle Overview</h2>
+          <div class="stats-grid">
+            <div class="stat-box">
+              <span class="stat-num" id="stat-checkins">0</span>
+              <span class="stat-label">Check-Ins</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-num" id="stat-pauses">0</span>
+              <span class="stat-label">Mindful Pauses</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-num" id="stat-avg-screen">--</span>
+              <span class="stat-label">Avg Screen (hrs)</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-num" id="stat-avg-sleep">--</span>
+              <span class="stat-label">Avg Sleep (hrs)</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-kicker">Daily Screen-Time Goal</div>
+          <h3>Set a Realistic Daily Target</h3>
+          <p class="muted">
+            Research by Pieh et al. (2025) found moving toward <strong>2 hours/day</strong> of leisure screen time improved mood and sleep in young adults. Pick a step that feels doable for you.
+          </p>
+          <div class="goal-row">
+            <input id="goal-hours-input" type="number" min="0.5" max="12" step="0.5" value="2.0" />
+            <span>hours / day</span>
+            <button id="save-goal-btn" type="button" class="btn-secondary small-btn">Save Goal</button>
+          </div>
+          <div id="goal-status" class="muted tiny-note"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-kicker">Recent Check-Ins</div>
+          <div id="checkin-history-list" class="history-list"></div>
+        </div>
+
+        <div class="card privacy-footer-card">
+          <p class="muted tiny-note">
+            All personal records are stored locally on this device. You are always in control of your data.
+          </p>
+          <button id="reset-data-btn" type="button" class="btn-ghost-danger">
+            Clear All Local Data
+          </button>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- ==================== BOTTOM NAVIGATION BAR ==================== -->
+    <nav class="bottom-nav" aria-label="Primary navigation">
+      <button class="nav-btn active" data-tab="tab-home" type="button">
+        <span class="nav-icon">&#9788;</span>
+        <span>Home</span>
+      </button>
+      <button class="nav-btn" data-tab="tab-pause" type="button">
+        <span class="nav-icon">&#9201;</span>
+        <span>Pause</span>
+      </button>
+      <button class="nav-btn" data-tab="tab-log" type="button">
+        <span class="nav-icon">&#9998;</span>
+        <span>Log</span>
+      </button>
+      <button class="nav-btn" data-tab="tab-progress" type="button">
+        <span class="nav-icon">&#9733;</span>
+        <span>Progress</span>
+      </button>
+    </nav>
+
+    <!-- ==================== "NEED HELP NOW" CRISIS SUPPORT MODAL ==================== -->
+    <div id="help-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="help-modal-title">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2 id="help-modal-title">Need Help Now?</h2>
+          <button id="close-help-btn" type="button" class="icon-close" aria-label="Close">&times;</button>
+        </div>
+
+        <p class="muted">
+          If you are feeling overwhelmed, hopeless, or in crisis, you do not have to carry it alone.
+          <strong>CalmScroll AI is not therapy or medical care</strong> — please reach out to a trained human helpline right away.
+        </p>
+
+        <div class="field-group">
+          <label for="country-select">Select your country / region</label>
+          <select id="country-select">
+            <option value="Global">Global Directory</option>
+            <option value="Sri Lanka">Sri Lanka</option>
+            <option value="United States">United States</option>
+            <option value="United Kingdom">United Kingdom</option>
+            <option value="India">India</option>
+            <option value="Australia">Australia</option>
+            <option value="Canada">Canada</option>
+            <option value="Other">Other Country</option>
+          </select>
+        </div>
+
+        <div id="helpline-card" class="helpline-box">
+          <div class="helpline-name" id="helpline-name">Free, Confidential Global Helplines</div>
+          <div class="helpline-number" id="helpline-number">TODO-VERIFY local number before production</div>
+          <p class="muted tiny-note" id="helpline-note">
+            Visit Find A Helpline for verified, free, confidential local support in 130+ countries.
+          </p>
+        </div>
+
+        <a
+          href="https://findahelpline.com/"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="btn-primary link-btn"
+        >
+          Open findahelpline.com &rarr;
+        </a>
+
+        <div class="grounding-box">
+          <div class="ai-label">Quick 30-Second Grounding (5-4-3-2-1)</div>
+          <p class="muted tiny-note">
+            Look around and gently name: <strong>5</strong> things you can see, <strong>4</strong> you can feel,
+            <strong>3</strong> you can hear, <strong>2</strong> you can smell, and <strong>1</strong> slow exhale.
+          </p>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
