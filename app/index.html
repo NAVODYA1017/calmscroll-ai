@@ -330,6 +330,23 @@
         </div>
 
         <div class="card">
+          <div class="card-kicker">Visual Trend (Last 7 Check-Ins)</div>
+          <div class="chart-header-row">
+            <h3 id="chart-title">AI Risk % Trend</h3>
+            <div class="chart-toggle" role="tablist" aria-label="Trend metric">
+              <button type="button" class="chart-tab active" data-metric="risk">Risk %</button>
+              <button type="button" class="chart-tab" data-metric="screen">Screen</button>
+              <button type="button" class="chart-tab" data-metric="sleep">Sleep</button>
+            </div>
+          </div>
+          <div id="trend-chart-wrap" class="chart-wrap"></div>
+          <div class="chart-footer">
+            <span id="chart-caption" class="tiny-note">Dashed lines mark calm research thresholds.</span>
+            <button id="load-demo-btn" type="button" class="link-mini-btn">Load 5 Sample Days</button>
+          </div>
+        </div>
+
+        <div class="card">
           <div class="card-kicker">Daily Screen-Time Goal</div>
           <h3>Set a Realistic Daily Target</h3>
           <p class="muted">

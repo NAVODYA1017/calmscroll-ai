@@ -395,7 +395,9 @@ function renderTriggers() {
     .join("");
 }
 
-// ==================== 6. PROGRESS & GOALS ====================
+// ==================== 6. PROGRESS, TREND CHART & GOALS ====================
+let activeChartMetric = "risk";
+
 function initProgress() {
   const savedGoal = localStorage.getItem(STORAGE_KEYS.goalHours) || "2.0";
   document.getElementById("goal-hours-input").value = savedGoal;
@@ -404,6 +406,99 @@ function initProgress() {
     const val = document.getElementById("goal-hours-input").value;
     localStorage.setItem(STORAGE_KEYS.goalHours, val);
     document.getElementById("goal-status").textContent = `Goal updated to ${val} hours/day — steady progress over perfection.`;
+    renderTrendChart();
+  });
+
+  const chartTabs = document.querySelectorAll(".chart-tab");
+  chartTabs.forEach((tab) => {
+    tab.addEventListener("click", () => {
+      activeChartMetric = tab.dataset.metric;
+      chartTabs.forEach((t) => t.classList.toggle("active", t === tab));
+      renderTrendChart();
+    });
+  });
+
+  document.getElementById("load-demo-btn").addEventListener("click", () => {
+    const now = Date.now();
+    const dayMs = 24 * 60 * 60 * 1000;
+    const sampleCheckins = [
+      {
+        timestamp: new Date(now - 0 * dayMs).toISOString(),
+        mood: 4,
+        urge: 2,
+        note: "Charged phone across the room — woke up rested",
+        daily_screen_time_hours: 2.5,
+        social_media_hours: 1.0,
+        sleep_hours: 7.8,
+        app_opens_per_day: 32,
+        stress_score: 1,
+        risk_percent: 14.0,
+        risk_level: "Low",
+      },
+      {
+        timestamp: new Date(now - 1 * dayMs).toISOString(),
+        mood: 4,
+        urge: 2,
+        note: "Moved Instagram off home screen",
+        daily_screen_time_hours: 3.4,
+        social_media_hours: 1.6,
+        sleep_hours: 7.2,
+        app_opens_per_day: 48,
+        stress_score: 2,
+        risk_percent: 32.0,
+        risk_level: "Low",
+      },
+      {
+        timestamp: new Date(now - 2 * dayMs).toISOString(),
+        mood: 3,
+        urge: 3,
+        note: "Used the 10-second pause twice before bed",
+        daily_screen_time_hours: 4.8,
+        social_media_hours: 2.4,
+        sleep_hours: 6.6,
+        app_opens_per_day: 68,
+        stress_score: 2,
+        risk_percent: 49.0,
+        risk_level: "Medium",
+      },
+      {
+        timestamp: new Date(now - 3 * dayMs).toISOString(),
+        mood: 3,
+        urge: 4,
+        note: "Busy assignment evening",
+        daily_screen_time_hours: 6.2,
+        social_media_hours: 3.5,
+        sleep_hours: 6.0,
+        app_opens_per_day: 92,
+        stress_score: 2,
+        risk_percent: 68.0,
+        risk_level: "Medium",
+      },
+      {
+        timestamp: new Date(now - 4 * dayMs).toISOString(),
+        mood: 2,
+        urge: 5,
+        note: "Late-night scrolling in bed",
+        daily_screen_time_hours: 8.4,
+        social_media_hours: 4.8,
+        sleep_hours: 5.2,
+        app_opens_per_day: 128,
+        stress_score: 3,
+        risk_percent: 91.0,
+        risk_level: "High",
+      },
+    ];
+    saveList(STORAGE_KEYS.checkins, sampleCheckins);
+
+    if (!loadList(STORAGE_KEYS.pauses).length) {
+      saveList(STORAGE_KEYS.pauses, [
+        { timestamp: new Date(now - 1 * dayMs).toISOString(), app: "Instagram", outcome: "closed_app" },
+        { timestamp: new Date(now - 2 * dayMs).toISOString(), app: "TikTok", outcome: "closed_app" },
+        { timestamp: new Date(now - 2 * dayMs).toISOString(), app: "YouTube Shorts", outcome: "opened_mindfully" },
+      ]);
+    }
+
+    renderProgress();
   });
 
   document.getElementById("reset-data-btn").addEventListener("click", () => {
@@ -412,6 +507,148 @@ function initProgress() {
       location.reload();
     }
   });
+}
+
+function renderTrendChart() {
+  const wrap = document.getElementById("trend-chart-wrap");
+  const titleEl = document.getElementById("chart-title");
+  const captionEl = document.getElementById("chart-caption");
+  const checkins = loadList(STORAGE_KEYS.checkins);
+  const goalHours = Number(localStorage.getItem(STORAGE_KEYS.goalHours) || "2.0");
+
+  const config = {
+    risk: {
+      title: "AI Risk % Trend",
+      caption: "Dashed lines mark 40% (Medium) & 70% (High) risk.",
+      maxY: 100,
+      unit: "%",
+      getValue: (c) => Number(c.risk_percent || 0),
+      refs: [
+        { val: 40, label: "40%", color: "#c9822b" },
+        { val: 70, label: "70%", color: "#be5d47" },
+      ],
+    },
+    screen: {
+      title: "Daily Screen Time (hrs)",
+      caption: `Green dashed line shows your ${goalHours}h daily goal (Pieh et al., 2025).`,
+      maxY: Math.max(10, goalHours + 2, ...checkins.slice(0, 7).map((c) => Number(c.daily_screen_time_hours || 0) + 1)),
+      unit: "h",
+      getValue: (c) => Number(c.daily_screen_time_hours || 0),
+      refs: [{ val: goalHours, label: `Goal ${goalHours}h`, color: "#2d7a5f" }],
+    },
+    sleep: {
+      title: "Sleep Duration (hrs)",
+      caption: "Dashed line marks 7h restorative sleep target.",
+      maxY: 10,
+      unit: "h",
+      getValue: (c) => Number(c.sleep_hours || 0),
+      refs: [{ val: 7, label: "7h", color: "#2d7a5f" }],
+    },
+  }[activeChartMetric];
+
+  titleEl.textContent = config.title;
+  captionEl.textContent = config.caption;
+
+  if (!checkins.length) {
+    wrap.innerHTML = `
+      <div class="chart-empty">
+        Log a check-in on <strong>Home</strong> to see your trend chart here — or click <strong>Load 5 Sample Days</strong> below to preview!
+      </div>
+    `;
+    return;
+  }
+
+  // Chronological order (oldest -> newest), up to 7 points
+  const items = checkins.slice(0, 7).reverse();
+  const W = 360;
+  const H = 170;
+  const padL = 34;
+  const padR = 18;
+  const padT = 22;
+  const padB = 30;
+  const plotW = W - padL - padR;
+  const plotH = H - padT - padB;
+
+  const yPos = (val) => padT + plotH - (Math.min(config.maxY, Math.max(0, val)) / config.maxY) * plotH;
+  const xPos = (i) =>
+    items.length === 1 ? padL + plotW / 2 : padL + (i / (items.length - 1)) * plotW;
+
+  const points = items.map((c, i) => {
+    const val = config.getValue(c);
+    const dt = new Date(c.timestamp);
+    const label = dt.toLocaleDateString([], { month: "short", day: "numeric" });
+    let dotColor = "#2d6a5f";
+    if (activeChartMetric === "risk") {
+      dotColor = val < 40 ? "#2d7a5f" : val < 70 ? "#c9822b" : "#be5d47";
+    }
+    return { x: xPos(i), y: yPos(val), val, label, dotColor };
+  });
+
+  const linePoints = points.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
+  const areaPath =
+    points.length > 1
+      ? `M ${points[0].x.toFixed(1)} ${(padT + plotH).toFixed(1)} ` +
+        points.map((p) => `L ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(" ") +
+        ` L ${points[points.length - 1].x.toFixed(1)} ${(padT + plotH).toFixed(1)} Z`
+      : "";
+
+  const refLinesSvg = config.refs
+    .map((r) => {
+      const ry = yPos(r.val).toFixed(1);
+      return `
+        <line x1="${padL}" y1="${ry}" x2="${W - padR}" y2="${ry}"
+              stroke="${r.color}" stroke-width="1.2" stroke-dasharray="4 4" opacity="0.65" />
+        <text x="${W - padR}" y="${(Number(ry) - 3).toFixed(1)}" text-anchor="end"
+              font-size="9.5" font-weight="600" fill="${r.color}">${r.label}</text>
+      `;
+    })
+    .join("");
+
+  const yTicks = [0, Math.round(config.maxY / 2), Math.round(config.maxY)]
+    .map((t) => {
+      const ty = yPos(t).toFixed(1);
+      return `
+        <line x1="${padL}" y1="${ty}" x2="${W - padR}" y2="${ty}" stroke="#dce6e1" stroke-width="1" />
+        <text x="${padL - 6}" y="${(Number(ty) + 3).toFixed(1)}" text-anchor="end"
+              font-size="9.5" fill="#5c6f69">${t}</text>
+      `;
+    })
+    .join("");
+
+  const dotsSvg = points
+    .map((p) => {
+      const valText =
+        activeChartMetric === "risk" ? `${Math.round(p.val)}%` : `${p.val.toFixed(1)}${config.unit}`;
+      return `
+        <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4.8"
+                fill="${p.dotColor}" stroke="#ffffff" stroke-width="2" />
+        <text x="${p.x.toFixed(1)}" y="${(p.y - 9).toFixed(1)}" text-anchor="middle"
+              font-size="10" font-weight="700" fill="#1f2d29">${valText}</text>
+        <text x="${p.x.toFixed(1)}" y="${H - 9}" text-anchor="middle"
+              font-size="9.5" fill="#5c6f69">${p.label}</text>
+      `;
+    })
+    .join("");
+
+  wrap.innerHTML = `
+    <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${config.title}">
+      <defs>
+        <linearGradient id="calmAreaGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#2d6a5f" stop-opacity="0.22" />
+          <stop offset="100%" stop-color="#2d6a5f" stop-opacity="0.01" />
+        </linearGradient>
+      </defs>
+      ${yTicks}
+      ${refLinesSvg}
+      ${areaPath ? `<path d="${areaPath}" fill="url(#calmAreaGrad)" />` : ""}
+      ${
+        points.length > 1
+          ? `<polyline fill="none" stroke="#2d6a5f" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" points="${linePoints}" />`
+          : ""
+      }
+      ${dotsSvg}
+    </svg>
+  `;
 }
 
 function renderProgress() {
@@ -432,6 +669,8 @@ function renderProgress() {
     document.getElementById("stat-avg-screen").textContent = "--";
     document.getElementById("stat-avg-sleep").textContent = "--";
   }
+
+  renderTrendChart();
 
   const listEl = document.getElementById("checkin-history-list");
   if (!checkins.length) {
